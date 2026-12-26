@@ -32,6 +32,12 @@ export default async function handler(req, res) {
       code
     })
     if (!response.ok || data.ok === false) {
+      // 只记录对接类型与状态，不记录验证码、令牌或请求内容。
+      const legacy = /^https?:\/\/readmore\.1314share\.net$/i.test(config.apiBase)
+      console.warn('[readmore] verify', response.status, legacy ? '旧服务，请核对 READMORE_API_BASE' : '已配置服务')
+      if (legacy || response.status === 403 || response.status === 404) {
+        return res.status(502).json({ ok: false, message: '解锁服务配置不匹配，请联系站长' })
+      }
       return res.status(response.status || 400).json({
         ok: false,
         message: data.message || '验证码校验失败'
